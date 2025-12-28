@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="description" content="Zama Points Collector - Professional endless collector game for Zama Creator Program">
+    <title>Zama Points Collector | Professional Edition</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            font-family: 'Poppins', sans-serif;
+            color: #FFF;
+            overflow: hidden;
+            height: 100vh;
+            touch-action: manipulation;
+            user-select: none;
+        }
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        canvas {
+            width: 78vw;
+            height: 88vh;
+            max-width: 460px;
+            max-height: 880px;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            background: linear-gradient(to bottom, #87CEEB 70%, #98FB98 80%, #228B22 100%);
+            border: 5px solid #FFF;
+        }
+        .header {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(255,215,0,0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 20;
+        }
+        .header img {
+            height: 40px;
+            border-radius: 8px;
+        }
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.4em, 5vw, 2em);
+            color: #000;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+        }
+        .instructions {
+            text-align: center;
+            max-width: 85vw;
+            margin: 20px 0;
+            font-size: clamp(1em, 3.5vw, 1.2em);
+            line-height: 1.5;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.6);
+        }
+        .start-btn {
+            background: linear-gradient(135deg, #FF4500, #FF8C00);
+            color: white;
+            border: none;
+            padding: 20px 60px;
+            font-size: clamp(1.3em, 5vw, 1.8em);
+            font-weight: 600;
+            border-radius: 60px;
+            cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            transition: all 0.3s ease;
+        }
+        .start-btn:active { transform: scale(0.95); }
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, rgba(0,0,0,0.95), rgba(20,20,20,0.95));
+            padding: 50px 35px;
+            border-radius: 30px;
+            text-align: center;
+            display: none;
+            color: white;
+            max-width: 90vw;
+            z-index: 100;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.7);
+            backdrop-filter: blur(10px);
+            border: 2px solid #FFD700;
+        }
+        .score-ui {
+            position: absolute;
+            top: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2em, 8vw, 3em);
+            color: #FFD700;
+            font-weight: bold;
+            text-shadow: 0 0 15px #FF8C00, 3px 3px 10px rgba(0,0,0,0.8);
+            z-index: 10;
+            background: rgba(0,0,0,0.5);
+            padding: 12px 30px;
+            border-radius: 50px;
+            border: 3px solid #FFD700;
+        }
+        .creator-credit {
+            position: absolute;
+            bottom: 15px;
+            font-size: 0.9em;
+            opacity: 0.8;
+            text-shadow: 1px 1px 2px #000;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div class="header">
+            <img src="https://zama.ai/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Flogo.0f5a0a3b.png&w=256&q=75" alt="Zama Logo">
+            <h1>Zama Points Collector</h1>
+        </div>
+
+        <p class="instructions">Swipe/Drag LEFT/RIGHT to collect EVERY falling Zama Point!<br>Miss ONE = GAME OVER! Speed increases over time 💛</p>
+        <button class="start-btn" onclick="startGame()">Start Collecting!</button>
+
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="gameOver" class="game-over">
+            <h2>💥 GAME OVER 💥</h2>
+            <p style="font-size:1.6em; margin:20px 0;">Points Collected: <span id="scoreDisplay">0</span></p>
+            <p style="font-size:1.1em; line-height:1.6; margin:25px 0;">
+                Zama Public Sale: Jan 12-15, 2026<br>
+                Sealed-bid Dutch Auction | 10% Supply<br>
+                Claim: Jan 20, 2026<br>
+                Pre-register: <a href="https://auction.zama.org" style="color:#FFD700;">auction.zama.org</a><br><br>
+                For latest updates, follow <a href="https://x.com/zama" style="color:#FFD700;">@zama</a> on X!
+            </p>
+            <button class="start-btn" onclick="restartGame()">Play Again</button>
+            <button class="start-btn" style="background:linear-gradient(135deg, #1DA1F2, #0D8BD9);" onclick="shareScore()">Tweet Score!</button>
+        </div>
+
+        <p class="creator-credit">Game created by @MNMAHFUZ01</p>
+    </div>
+
+    <div id="scoreUI" class="score-ui" style="display:none;">0</div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreUI = document.getElementById('scoreUI');
+        
+        function resizeCanvas() {
+            const maxW = Math.min(window.innerWidth * 0.78, 460);
+            const maxH = Math.min(window.innerHeight * 0.88, 880);
+            canvas.width = maxW;
+            canvas.height = maxH;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let gameRunning = false;
+        let score = 0;
+        let tokens = [];
+        let frame = 0;
+        let tokenSpeed = 2.5;
+        let spawnInterval = 110;
+        let playerX = 0;
+        let playerTargetX = 0;
+        const playerWidth = 0.18;
+        const playerHeight = 0.15;
+        let isDragging = false;
+
+        function handleInput(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            playerTargetX = ((clientX - rect.left) / rect.width) * canvas.width;
+        }
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            isDragging = true;
+            handleInput(e.touches[0].clientX);
+        });
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            handleInput(e.touches[0].clientX);
+        });
+        canvas.addEventListener('touchend', () => { isDragging = false; });
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            handleInput(e.clientX);
+        });
+        canvas.addEventListener('mousemove', (e) => {
+            if (isDragging) handleInput(e.clientX);
+        });
+        canvas.addEventListener('mouseup', () => { isDragging = false; });
+
+        function updatePlayer() {
+            playerX += (playerTargetX - playerX) * 0.25;
+            playerX = Math.max(0, Math.min(canvas.width * (1 - playerWidth), playerX));
+        }
+
+        class ZamaPoint {
+            constructor() {
+                this.x = Math.random() * (canvas.width - 50) + 25;
+                this.y = -50;
+                this.vy = tokenSpeed;
+                this.size = Math.min(50, canvas.height * 0.055);
+                this.collected = false;
+            }
+            update() {
+                this.y += this.vy;
+            }
+            draw() {
+                ctx.fillStyle = '#FFD700';
+                ctx.shadowColor = '#FF8C00';
+                ctx.shadowBlur = 20;
+                ctx.fillRect(this.x - this.size / 2, this.y - this.size / 2, this.size, this.size);
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#000';
+                ctx.font = `bold ${this.size * 0.8}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Z', this.x, this.y);
+            }
+        }
+
+        function spawnPoint() {
+            tokens.push(new ZamaPoint());
+        }
+
+        function updatePoints() {
+            for (let i = tokens.length - 1; i >= 0; i--) {
+                const point = tokens[i];
+                point.update();
+
+                if (point.y > canvas.height && !point.collected) {
+                    gameOver();
+                    return;
+                }
+
+                const pW = canvas.width * playerWidth;
+                const pH = canvas.height * playerHeight;
+                const pY = canvas.height - pH;
+                const pCenterX = playerX + pW / 2;
+                const dx = point.x - pCenterX;
+                const dy = point.y - (pY + pH / 2);
+                if (Math.hypot(dx, dy) < point.size / 2 + pH / 2) {
+                    point.collected = true;
+                    score++;
+                    scoreUI.textContent = score;
+                    tokens.splice(i, 1);
+                }
+            }
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0, '#87CEEB');
+            grad.addColorStop(0.7, '#98FB98');
+            grad.addColorStop(1, '#228B22');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const pW = canvas.width * playerWidth;
+            const pH = canvas.height * playerHeight;
+            const pY = canvas.height - pH;
+
+            const basketSize = Math.min(pW * 1.2, pH * 1.0);
+            ctx.font = `${basketSize}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = '#000';
+            ctx.shadowBlur = 10;
+            ctx.fillText('🧺', playerX + pW / 2, pY + pH / 2);
+            ctx.shadowBlur = 0;
+
+            tokens.forEach(point => point.draw());
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+            frame++;
+            updatePlayer();
+            if (frame % spawnInterval === 0) spawnPoint();
+            updatePoints();
+            tokenSpeed += 0.0006;
+            spawnInterval = Math.max(25, spawnInterval * 0.9975);
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            document.querySelector('.start-btn').style.display = 'none';
+            document.querySelector('.instructions').style.display = 'none';
+            canvas.style.display = 'block';
+            scoreUI.style.display = 'block';
+            gameRunning = true;
+            score = 0;
+            scoreUI.textContent = '0';
+            frame = 0;
+            tokenSpeed = 2.5;
+            spawnInterval = 110;
+            tokens = [];
+            playerX = canvas.width / 2 - canvas.width * playerWidth / 2;
+            playerTargetX = playerX;
+            spawnPoint();
+            gameLoop();
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('scoreDisplay').textContent = score;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        function restartGame() {
+            document.getElementById('gameOver').style.display = 'none';
+            startGame();
+        }
+
+        function shareScore() {
+            const text = `Just collected ${score} Zama Points with NO MISS in Zama Points Collector! 🧺🔥\n\nPlay the game: ${window.location.href}\n\nZama Public Sale: Jan 12-15, 2026\nPre-register: auction.zama.org\nFollow @zama for updates!\n\nCreated by @MNMAHFUZ01 💪\n\n#ZamaCreatorProgram #Zama #FHE`;
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
+        }
+    </script>
+</body>
+</html>
